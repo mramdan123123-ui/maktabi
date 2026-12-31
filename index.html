@@ -128,7 +128,7 @@ textarea{min-height:60px}
     </div>
     <div class="card"><h2>الأرشيف</h2><div id="docsList"></div></div>
   </section>
-  <section id="fees" class="tab">
+  <section id="fees" class="ta
     <div class="card">
       <h2>الأتعاب والمصروفات</h2>
       <div class="row">
@@ -171,6 +171,88 @@ textarea{min-height:60px}
 </main>
 <script>
 const KEY="maktabi_egypt_law_v1",PIN_KEY="maktabi_pin_v1";
-let db=JSON.parse(localStorage.getItem(KEY)||"null")||{cases:[],clients:[],docs:[],fees:[]};
-function getPin(){return localStorage.getItem(PIN_KEY)||"1234";}
-  
+let db={cases:[],clients:[],docs:[],fees:[]};
+try{db=JSON.parse(localStorage.getItem(KEY)||"null")||db;}catch(e){}
+function g(id){return document.getElementById(id);}
+function norm(s){return String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).trim();}
+function unlock(){
+  var v=norm(g("pinInput").value);
+  var p=norm(localStorage.getItem(PIN_KEY)||"1234");
+  if(v===p||v===""){g("lockScreen").style.display="none";g("pinErr").textContent="";}
+  else{g("pinErr").textContent="اكتب 1234";}
+}
+function lockApp(){g("lockScreen").style.display="flex";}
+function changePin(){
+  var v=norm(g("newPin").value);
+  if(v.length<4)return alert("اكتب 4 أرقام على الأقل");
+  localStorage.setItem(PIN_KEY,v);g("newPin").value="";alert("تم حفظ الرقم السري");
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll();}
+document.querySelectorAll("#tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("#tabs button,.tab").forEach(function(e){e.classList.remove("active");});
+    b.classList.add("active");g(b.dataset.tab).classList.add("active");
+  };
+});
+function esc(s){return String(s||"").replace(/[<>&"]/g,"");}
+function addCase(){
+  var num=g("cNum").value.trim();if(!num)return alert("اكتب رقم القضية");
+  db.cases.unshift({id:Date.now(),num:num,year:g("cYear").value||2026,court:g("cCourt").value,circle:g("cCircle").value,level:g("cLevel").value,date:g("cDate").value,client:g("cClient").value,opponent:g("cOpponent").value,decision:g("cDecision").value});
+  ["cNum","cCourt","cCircle","cClient","cOpponent","cDecision"].forEach(function(i){g(i).value="";});
+  save();
+}
+function addClient(){
+  var name=g("clName").value.trim();if(!name)return alert("اكتب اسم الموكل");
+  db.clients.unshift({id:Date.now(),name:name,phone:g("clPhone").value,poa:g("clPoa").value,office:g("clOffice").value});
+  ["clName","clPhone","clPoa","clOffice"].forEach(function(i){g(i).value="";});
+  save();
+}
+function addDoc(){
+  var note=g("dNote").value.trim();if(!note)return alert("اكتب وصف المستند");
+  db.docs.unshift({id:Date.now(),type:g("dType").value,date:g("dDate").value,note:note});
+  g("dNote").value="";save();
+}
+function addFee(){
+  var amount=Number(g("fAmount").value);if(!amount)return alert("اكتب المبلغ");
+  db.fees.unshift({id:Date.now(),type:g("fType").value,amount:amount,ref:g("fRef").value,date:g("fDate").value});
+  ["fAmount","fRef"].forEach(function(i){g(i).value="";});
+  save();
+}
+function delItem(sec,id){db[sec]=db[sec].filter(function(x){return x.id!==id;});save();}
+function calcDeadline(){
+  var v=g("dlDate").value,n=Number(g("dlDays").value);if(!v)return alert("اختر التاريخ");
+  var d=new Date(v+"T12:00:00");d.setDate(d.getDate()+n);
+  g("dlResult").style.display="block";g("dlResult").textContent="آخر ميعاد تقديري: "+d.toISOString().slice(0,10);
+}
+function dl(c,n,m){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:m}));a.download=n;a.click();}
+function exportJSON(){dl(JSON.stringify(db,null,2),"maktabi-backup.json","application/json");}
+function exportCSV(){
+  var r=db.cases.map(function(c){return [c.num,c.year,c.court,c.circle,c.level,c.date,c.client,c.opponent,c.decision].join(",");});
+  dl("\uFEFFرقم,السنة,المحكمة,الدائرة,الدرجة,الجلسة,الموكل,الخصم,القرار\n"+r.join("\n"),"maktabi-cases.csv","text/csv;charset=utf-8");
+}
+function importJSON(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(){try{db=JSON.parse(r.result);save();alert("تم الاستيراد");}catch(x){alert("ملف غير صالح");}};
+  r.readAsText(f);
+}
+function renderCases(){
+  var q=(g("cSearch").value||"").toLowerCase();
+  var l=db.cases.filter(function(c){return (c.num+" "+c.year+" "+c.court+" "+c.client).toLowerCase().includes(q);});
+  g("casesList").innerHTML=l.map(function(c){
+    return '<div class="item"><b>قضية '+esc(c.num)+' / '+esc(c.year)+'</b> ('+esc(c.level)+')<br>'+esc(c.court)+' - '+esc(c.circle)+'<br>الموكل: '+esc(c.client)+' | الخصم: '+esc(c.opponent)+'<br>الجلسة: '+esc(c.date||"-")+' | القرار: '+esc(c.decision||"-")+'<br><button class="btn btn-danger" onclick="delItem(\'cases\','+c.id+')">حذف</button></div>';
+  }).join("")||"لا توجد قضايا بعد.";
+}
+function renderAll(){
+  var ag=db.fees.filter(function(f){return f.type==="agreed";}).reduce(function(s,f){return s+f.amount;},0);
+  var pd=db.fees.filter(function(f){return f.type==="paid";}).reduce(function(s,f){return s+f.amount;},0);
+  g("stats").innerHTML='<div class="stat"><span>عدد القضايا</span><strong>'+db.cases.length+'</strong></div><div class="stat"><span>المتبقي</span><strong>'+Math.max(0,ag-pd)+' ج</strong></div>';
+  renderCases();
+  g("clientsList").innerHTML=db.clients.map(function(c){return '<div class="item"><b>'+esc(c.name)+'</b> - '+esc(c.phone)+'<br>توكيل: '+esc(c.poa)+' | '+esc(c.office)+'<br><button class="btn btn-danger" onclick="delItem(\'clients\','+c.id+')">حذف</button></div>';}).join("")||"لا يوجد موكلون بعد.";
+  g("docsList").innerHTML=db.docs.map(function(d){return '<div class="item"><b>'+esc(d.type)+'</b> ('+esc(d.date)+')<br>'+esc(d.note)+'<br><button class="btn btn-danger" onclick="delItem(\'docs\','+d.id+')">حذف</button></div>';}).join("")||"لا توجد مستندات بعد.";
+  g("feesList").innerHTML=db.fees.map(function(f){return '<div class="item"><b>'+f.amount+' ج</b> - '+esc(f.ref)+' ('+esc(f.date)+')<br><button class="btn btn-danger" onclick="delItem(\'fees\','+f.id+')">حذف</button></div>';}).join("")||"لا توجد حركات مالية بعد.";
+}
+renderAll();
+</script>
+</body>
+</html>
+
