@@ -4,13 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0f172a">
-<title>مكتبي - إدارة مكتب المحاماة</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%230f172a'/%3E%3Cpath d='M64 24v72M42 96h44M30 44h68M30 44l-12 24h24L30 44zm68 0l-12 24h24L98 44z' stroke='%23d97706' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='26' fill='%230f172a'/%3E%3Cpath d='M64 24v72M42 96h44M30 44h68M30 44l-12 24h24L30 44zm68 0l-12 24h24L98 44z' stroke='%23d97706' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>مكتبي</title>
 <style>
 *{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
 body{margin:0;background:#f1f5f9;color:#0f172a;padding-bottom:30px}
-header{background:#0f172a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+#lockScreen{position:fixed;inset:0;background:#0f172a;color:#fff;z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-box{background:#1e293b;padding:24px 18px;border-radius:14px;width:100%;max-width:340px;text-align:center;border:1px solid #334155}
+.lock-box h2{margin:8px 0 4px;color:#fff;font-size:18px}
+.lock-box p{margin:0 0 14px;color:#cbd5e1;font-size:12px}
+.lock-box input{text-align:center;font-size:20px;letter-spacing:6px}
+header{background:#0f172a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center}
 header h1{margin:0;font-size:18px}
 header p{margin:4px 0 0;font-size:12px;color:#cbd5e1}
+.lock-btn{background:#334155;color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:12px}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#1e293b}
 nav button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 12px;background:#334155;color:#fff;font-size:13px}
 nav button.active{background:#d97706;font-weight:bold}
@@ -27,8 +35,8 @@ textarea{min-height:60px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btn{border:0;border-radius:8px;padding:10px 14px;font-size:14px;margin-top:10px}
 .btn-primary{background:#0f172a;color:#fff;width:100%;font-weight:bold}
-.btn-gold{background:#d97706;color:#fff}
-.btn-light{background:#e2e8f0;color:#0f172a}
+.btn-gold{background:#d97706;color:#fff;width:100%;font-weight:bold}
+.btn-light{background:#e2e8f0;color:#0f172a;width:100%}
 .btn-danger{background:#dc2626;color:#fff;padding:6px 10px;font-size:12px;margin-top:6px}
 .item{border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-top:8px;background:#f8fafc;font-size:13px;line-height:1.6}
 .badge{display:inline-block;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:99px;font-size:11px;margin-right:4px}
@@ -36,9 +44,22 @@ textarea{min-height:60px}
 </style>
 </head>
 <body>
+<div id="lockScreen">
+  <div class="lock-box">
+    <svg width="56" height="56" viewBox="0 0 128 128"><rect width="128" height="128" rx="26" fill="#0f172a"/><path d="M64 24v72M42 96h44M30 44h68M30 44l-12 24h24L30 44zm68 0l-12 24h24L98 44z" stroke="#d97706" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>مكتبي محمي برقم سري</h2>
+    <p>الرمز الافتراضي أول مرة: 1234</p>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="••••">
+    <button class="btn btn-gold" onclick="unlock()">فتح التطبيق</button>
+    <p id="pinErr" style="color:#f87171;margin-top:8px"></p>
+  </div>
+</div>
 <header>
-  <h1>مكتبي - إدارة مكتب المحاماة</h1>
-  <p>يعمل بدون إنترنت • البيانات محفوظة على هذا الموبايل فقط</p>
+  <div>
+    <h1>مكتبي - إدارة مكتب المحاماة</h1>
+    <p>يعمل بدون إنترنت • البيانات محفوظة على هذا الموبايل فقط</p>
+  </div>
+  <button class="lock-btn" onclick="lockApp()">قفل</button>
 </header>
 <nav id="tabs">
   <button class="active" data-tab="cases">القضايا</button>
@@ -135,6 +156,11 @@ textarea{min-height:60px}
   </section>
   <section id="backup" class="tab">
     <div class="card">
+      <h2>تغيير الرقم السري</h2>
+      <input id="newPin" type="password" inputmode="numeric" placeholder="اكتب الرقم السري الجديد (4 أرقام أو أكثر)">
+      <button class="btn btn-primary" onclick="changePin()">حفظ الرقم السري</button>
+    </div>
+    <div class="card">
       <h2>النسخ الاحتياطي</h2>
       <button class="btn btn-gold" onclick="exportJSON()">تصدير نسخة JSON</button>
       <button class="btn btn-light" onclick="exportCSV()">تصدير CSV</button>
@@ -144,14 +170,7 @@ textarea{min-height:60px}
   </section>
 </main>
 <script>
-const KEY="maktabi_egypt_law_v1";
+const KEY="maktabi_egypt_law_v1",PIN_KEY="maktabi_pin_v1";
 let db=JSON.parse(localStorage.getItem(KEY)||"null")||{cases:[],clients:[],docs:[],fees:[]};
-function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll();}
-document.querySelectorAll("#tabs button").forEach(b=>{b.onclick=()=>{document.querySelectorAll("#tabs button,.tab").forEach(e=>e.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active");};});
-function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
-function addCase(){const num=document.getElementById("cNum").value.trim();if(!num)return alert("اكتب رقم القضية");db.cases.unshift({id:Date.now(),num,year:document.getElementById("cYear").value||new Date().getFullYear(),court:document.getElementById("cCourt").value.trim(),circle:document.getElementById("cCircle").value.trim(),level:document.getElementById("cLevel").value,date:document.getElementById("cDate").value,client:document.getElementById("cClient").value.trim(),opponent:document.getElementById("cOpponent").value.trim(),decision:document.getElementById("cDecision").value.trim()});["cNum","cCourt","cCircle","cClient","cOpponent","cDecision"].forEach(i=>document.getElementById(i).value="");save();}
-function addClient(){const name=document.getElementById("clName").value.trim();if(!name)return alert("اكتب اسم الموكل");db.clients.unshift({id:Date.now(),name,phone:document.getElementById("clPhone").value.trim(),poa:document.getElementById("clPoa").value.trim(),office:document.getElementById("clOffice").value.trim()});["clName","clPhone","clPoa","clOffice"].forEach(i=>document.getElementById(i).value="");save();}
-function addDoc(){const note=document.getElementById("dNote").value.trim();if(!note)return alert("اكتب وصف المستند");db.docs.unshift({id:Date.now(),type:document.getElementById("dType").value,date:document.getElementById("dDate").value,note});document.getElementById("dNote").value="";save();}
-function addFee(){const amount=Number(document.getElementById("fAmount").value);if(!amount)return alert("اكتب المبلغ");db.fees.unshift({id:Date.now(),type:document.getElementById("fType").value,amount,ref:document.getElementById("fRef").value.trim(),date:document.getElementById("fDate").value});["fAmount","fRef"].forEach(i=>document.getElementById(i).value="");save();}
-function delItem(sec,id){db[sec]=db[sec].filter(x=>x.id!==id);save();}
-function calcDeadline(){const v=document.getElementById("dlDate").value,dN=Number(document.getElementById("dlDays").value);if(!v)return alert("اختر التاريخ");const d=new Date(v+"T12:00:00");d.setDate(d.getDate()+dN);const b=document.getElementById("dlResult");b.style.display="block";b.innerHTML="<strong>آخر ميعاد تقديري: "+d.toISOString().slice(0,10)+"</strong>";}
+function getPin(){return localStorage.getItem(PIN_KEY)||"1234";}
+  
