@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>مكتبي - إدارة مكتب المحاماة</title>
+<style>
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#0f172a;padding-bottom:30px}
+header{background:#0f172a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:18px}
+header p{margin:4px 0 0;font-size:12px;color:#cbd5e1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#1e293b}
+nav button{flex:0 0 auto;border:0;border-radius:8px;padding:8px 12px;background:#334155;color:#fff;font-size:13px}
+nav button.active{background:#d97706;font-weight:bold}
+main{max-width:720px;margin:12px auto;padding:0 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:#fff;padding:12px;border-radius:10px;border-right:4px solid #d97706}
+.stat span{display:block;font-size:12px;color:#475569}
+.stat strong{font-size:18px}
+.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:12px;color:#334155;margin:8px 0 4px}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+textarea{min-height:60px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:0;border-radius:8px;padding:10px 14px;font-size:14px;margin-top:10px}
+.btn-primary{background:#0f172a;color:#fff;width:100%;font-weight:bold}
+.btn-gold{background:#d97706;color:#fff}
+.btn-light{background:#e2e8f0;color:#0f172a}
+.btn-danger{background:#dc2626;color:#fff;padding:6px 10px;font-size:12px;margin-top:6px}
+.item{border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-top:8px;background:#f8fafc;font-size:13px;line-height:1.6}
+.badge{display:inline-block;background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:99px;font-size:11px;margin-right:4px}
+.tab{display:none}.tab.active{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>مكتبي - إدارة مكتب المحاماة</h1>
+  <p>يعمل بدون إنترنت • البيانات محفوظة على هذا الموبايل فقط</p>
+</header>
+<nav id="tabs">
+  <button class="active" data-tab="cases">القضايا</button>
+  <button data-tab="clients">الموكلون</button>
+  <button data-tab="docs">المستندات</button>
+  <button data-tab="fees">الأتعاب</button>
+  <button data-tab="deadlines">مواعيد الطعن</button>
+  <button data-tab="backup">نسخ احتياطي</button>
+</nav>
+<main>
+  <div class="stats" id="stats"></div>
+  <section id="cases" class="tab active">
+    <div class="card">
+      <h2>إضافة قضية أو جلسة</h2>
+      <div class="row">
+        <div><label>رقم القضية</label><input id="cNum" placeholder="125"></div>
+        <div><label>السنة</label><input id="cYear" type="number" placeholder="2026"></div>
+      </div>
+      <div class="row">
+        <div><label>المحكمة</label><input id="cCourt" placeholder="اسم المحكمة"></div>
+        <div><label>الدائرة</label><input id="cCircle" placeholder="مدني / جنح"></div>
+      </div>
+      <div class="row">
+        <div><label>الدرجة</label><select id="cLevel"><option>ابتدائي / جزئي</option><option>استئناف</option><option>نقض</option><option>مجلس دولة</option></select></div>
+        <div><label>تاريخ الجلسة</label><input id="cDate" type="date"></div>
+      </div>
+      <div class="row">
+        <div><label>الموكل</label><input id="cClient" placeholder="اسم الموكل"></div>
+        <div><label>الخصم</label><input id="cOpponent" placeholder="اسم الخصم"></div>
+      </div>
+      <label>القرار أو التأجيل</label>
+      <textarea id="cDecision" placeholder="قرار الجلسة"></textarea>
+      <button class="btn btn-primary" onclick="addCase()">حفظ القضية</button>
+    </div>
+    <div class="card">
+      <h2>القضايا المسجلة</h2>
+      <input id="cSearch" placeholder="بحث برقم القضية أو الموكل..." oninput="renderCases()">
+      <div id="casesList"></div>
+    </div>
+  </section>
+  <section id="clients" class="tab">
+    <div class="card">
+      <h2>إضافة موكل وتوكيل</h2>
+      <div class="row">
+        <div><label>اسم الموكل</label><input id="clName"></div>
+        <div><label>الهاتف</label><input id="clPhone"></div>
+      </div>
+      <div class="row">
+        <div><label>رقم التوكيل</label><input id="clPoa"></div>
+        <div><label>مكتب التوثيق</label><input id="clOffice"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addClient()">حفظ الموكل</button>
+    </div>
+    <div class="card"><h2>سجل الموكلين</h2><div id="clientsList"></div></div>
+  </section>
+  <section id="docs" class="tab">
+    <div class="card">
+      <h2>تسجيل مستند أو مذكرة</h2>
+      <div class="row">
+        <div><label>النوع</label><select id="dType"><option>مذكرة دفاع</option><option>إنذار على يد محضر</option><option>صحيفة دعوى / طعن</option><option>حافظة مستندات</option></select></div>
+        <div><label>التاريخ</label><input id="dDate" type="date"></div>
+      </div>
+      <label>الوصف ورقم القضية</label>
+      <textarea id="dNote"></textarea>
+      <button class="btn btn-primary" onclick="addDoc()">حفظ المستند</button>
+    </div>
+    <div class="card"><h2>الأرشيف</h2><div id="docsList"></div></div>
+  </section>
+  <section id="fees" class="tab">
+    <div class="card">
+      <h2>الأتعاب والمصروفات</h2>
+      <div class="row">
+        <div><label>البند</label><select id="fType"><option value="agreed">أتعاب متفق عليها</option><option value="paid">دفعة محصلة</option><option value="expense">مصروفات قضائية</option></select></div>
+        <div><label>المبلغ (ج)</label><input id="fAmount" type="number"></div>
+      </div>
+      <div class="row">
+        <div><label>الموكل / القضية</label><input id="fRef"></div>
+        <div><label>التاريخ</label><input id="fDate" type="date"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addFee()">حفظ الحركة</button>
+    </div>
+    <div class="card"><h2>كشف الحساب</h2><div id="feesList"></div></div>
+  </section>
+  <section id="deadlines" class="tab">
+    <div class="card">
+      <h2>حاسبة مواعيد الطعن</h2>
+      <label>تاريخ الحكم أو العلم بالقرار</label>
+      <input id="dlDate" type="date">
+      <label>نوع الطعن</label>
+      <select id="dlDays"><option value="40">استئناف مدني (40 يومًا)</option><option value="10">استئناف جنح (10 أيام)</option><option value="60">نقض / طعن إداري (60 يومًا)</option><option value="15">معارضة / تظلم (15 يومًا)</option></select>
+      <button class="btn btn-primary" onclick="calcDeadline()">احسب آخر ميعاد</button>
+      <div id="dlResult" class="item" style="display:none"></div>
+    </div>
+  </section>
+  <section id="backup" class="tab">
+    <div class="card">
+      <h2>النسخ الاحتياطي</h2>
+      <button class="btn btn-gold" onclick="exportJSON()">تصدير نسخة JSON</button>
+      <button class="btn btn-light" onclick="exportCSV()">تصدير CSV</button>
+      <label>استيراد نسخة JSON</label>
+      <input type="file" accept=".json" onchange="importJSON(event)">
+    </div>
+  </section>
+</main>
+<script>
+const KEY="maktabi_egypt_law_v1";
+let db=JSON.parse(localStorage.getItem(KEY)||"null")||{cases:[],clients:[],docs:[],fees:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll();}
+document.querySelectorAll("#tabs button").forEach(b=>{b.onclick=()=>{document.querySelectorAll("#tabs button,.tab").forEach(e=>e.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active");};});
+function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+function addCase(){const num=document.getElementById("cNum").value.trim();if(!num)return alert("اكتب رقم القضية");db.cases.unshift({id:Date.now(),num,year:document.getElementById("cYear").value||new Date().getFullYear(),court:document.getElementById("cCourt").value.trim(),circle:document.getElementById("cCircle").value.trim(),level:document.getElementById("cLevel").value,date:document.getElementById("cDate").value,client:document.getElementById("cClient").value.trim(),opponent:document.getElementById("cOpponent").value.trim(),decision:document.getElementById("cDecision").value.trim()});["cNum","cCourt","cCircle","cClient","cOpponent","cDecision"].forEach(i=>document.getElementById(i).value="");save();}
+function addClient(){const name=document.getElementById("clName").value.trim();if(!name)return alert("اكتب اسم الموكل");db.clients.unshift({id:Date.now(),name,phone:document.getElementById("clPhone").value.trim(),poa:document.getElementById("clPoa").value.trim(),office:document.getElementById("clOffice").value.trim()});["clName","clPhone","clPoa","clOffice"].forEach(i=>document.getElementById(i).value="");save();}
+function addDoc(){const note=document.getElementById("dNote").value.trim();if(!note)return alert("اكتب وصف المستند");db.docs.unshift({id:Date.now(),type:document.getElementById("dType").value,date:document.getElementById("dDate").value,note});document.getElementById("dNote").value="";save();}
+function addFee(){const amount=Number(document.getElementById("fAmount").value);if(!amount)return alert("اكتب المبلغ");db.fees.unshift({id:Date.now(),type:document.getElementById("fType").value,amount,ref:document.getElementById("fRef").value.trim(),date:document.getElementById("fDate").value});["fAmount","fRef"].forEach(i=>document.getElementById(i).value="");save();}
+function delItem(sec,id){db[sec]=db[sec].filter(x=>x.id!==id);save();}
+function calcDeadline(){const v=document.getElementById("dlDate").value,dN=Number(document.getElementById("dlDays").value);if(!v)return alert("اختر التاريخ");const d=new Date(v+"T12:00:00");d.setDate(d.getDate()+dN);const b=document.getElementById("dlResult");b.style.display="block";b.innerHTML="<strong>آخر ميعاد تقديري: "+d.toISOString().slice(0,10)+"</strong>";}
